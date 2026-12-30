@@ -47,7 +47,7 @@ import discord
 from discord.ext import commands
 from discord.ui import Button, Select, View
 
-VERSAO_BOT = "blue-lock-carreira-24"
+VERSAO_BOT = "blue-lock-carreira-25"
 TOKEN = os.getenv("DISCORD_TOKEN", "")
 BASE = Path(__file__).parent
 
@@ -511,7 +511,7 @@ async def comecar(interaction: discord.Interaction):
         if uid in JOGADORES:
             await interaction.response.send_message(
                 "Você já tem jogador! Use `/perfil` pra ver, `/treinar` pra evoluir e `/jogar` pra partida.",
-                ephemeral=True,
+                ephemeral=False,
             )
             return
         p = _novo_jogador(interaction.user.display_name)
@@ -525,7 +525,7 @@ async def comecar(interaction: discord.Interaction):
         "Comece com `/treinar`, depois `/posicao` (pedra-papel-tesoura pra escolher a posição), `/arma`, `/ego` e `/jogar`. "
         "🏃 Treine/jogue que a **Anri Teieri** pode te chamar pro treino especial.",
         embed=player_embed(p),
-        ephemeral=True,
+        ephemeral=False,
     )
 
 
@@ -534,10 +534,10 @@ async def perfil(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
         await interaction.response.send_message(
-            "Você ainda não tem jogador. Use `/comecar` primeiro!", ephemeral=True
+            "Você ainda não tem jogador. Use `/comecar` primeiro!", ephemeral=False
         )
         return
-    await interaction.response.send_message(embed=player_embed(p), ephemeral=True)
+    await interaction.response.send_message(embed=player_embed(p), ephemeral=False)
 
 
 class TreinoSelect(Select):
@@ -556,7 +556,7 @@ class TreinoSelect(Select):
             return
         p = _get(self.uid)
         if p is None:
-            await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True)
+            await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False)
             return
         attr = self.values[0]
         # treino: +1 a +3 no atributo, +XP; stamina cai um pouco
@@ -578,7 +578,7 @@ class TreinoSelect(Select):
             f"🏋️ Treino de **{NOME_ATTR[attr]}**: +{ganho} (agora {p['atributos'][attr]})."
             f"{msg_xp}{ego_msg}",
             embed=player_embed(p),
-            ephemeral=True,
+            ephemeral=False,
         )
 
 
@@ -592,10 +592,10 @@ class TreinoView(View):
 async def treinar(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True)
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False)
         return
     await interaction.response.send_message(
-        "Escolha o que treinar:", view=TreinoView(str(interaction.user.id)), ephemeral=True
+        "Escolha o que treinar:", view=TreinoView(str(interaction.user.id)), ephemeral=False
     )
 
 
@@ -619,7 +619,7 @@ class ArmaSelect(Select):
             return
         p = _get(self.uid)
         if p is None:
-            await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True)
+            await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False)
             return
         escolha = self.values[0]
         if escolha == CRIAR_SENTINEL:
@@ -627,7 +627,7 @@ class ArmaSelect(Select):
                 "✍️ Bora criar sua arma! Arma e SO o nome/recebe/bate da narracao — sem % (%% e so do estilo). Usa assim:\n"
                 "`/arma-propria nome:Chute de Voleio recebe:de voleio bate:de primeira`\n"
                 "Seu estilo (% de jogo) continua o mesmo de antes, escolhido em `/arma`.",
-                ephemeral=True,
+                ephemeral=False,
             )
             return
         p["arma_estilo"] = escolha
@@ -638,7 +638,7 @@ class ArmaSelect(Select):
             f"🦵 Estilo escolhido: **{arma['nome']}**! Bonus %: {_bonus_texto(arma.get('bonus'))}. "
             f"Recebe {arma['recebe']}, bate {arma['bate']}. {arma['desc']}",
             embed=player_embed(p),
-            ephemeral=True,
+            ephemeral=False,
         )
 
 
@@ -653,16 +653,16 @@ async def arma(interaction: discord.Interaction, propria: str = None):
     """Escolhe estilo; com texto, ja cria a arma propria (atalho)."""
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True)
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False)
         return
     if propria:
         p_patch = _parse_arma_propria(propria, p)
         if p_patch:
-            await interaction.response.send_message(embed=player_embed(p), ephemeral=True)
+            await interaction.response.send_message(embed=player_embed(p), ephemeral=False)
             return
     await interaction.response.send_message(
         "Qual estilo (com %) combina com voce? Sua arma propria (nome/recebe/bate) fica separada em `/arma-propria`.",
-        view=ArmaView(str(interaction.user.id)), ephemeral=True,
+        view=ArmaView(str(interaction.user.id)), ephemeral=False,
     )
 
 
@@ -695,7 +695,7 @@ def _parse_arma_propria(texto: str, p: dict) -> dict | None:
 async def arma_propria(interaction: discord.Interaction, texto: str):
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True)
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False)
         return
     p["_uid"] = str(interaction.user.id)
     arma = _parse_arma_propria(texto, p)
@@ -703,13 +703,13 @@ async def arma_propria(interaction: discord.Interaction, texto: str):
     if not arma:
         await interaction.response.send_message(
             "Formato: `/arma-propria nome:Chute de Voleio recebe:de voleio bate:de primeira` (arma nao tem %; % e so do estilo)",
-            ephemeral=True,
+            ephemeral=False,
         )
         return
     _salvar(interaction.user.id, p)
     await interaction.response.send_message(
         f"✍️ **Sua arma propria:** {arma['nome']}! Recebe {arma['recebe']}, bate {arma['bate']}. {arma['desc']} (arma sem % — seu estilo continua {ESTILOS.get(p.get('arma_estilo','equilibrada'), ESTILOS['equilibrada'])['nome']} com {_bonus_texto(_bonus_estilo(p))})",
-        embed=player_embed(p), ephemeral=True,
+        embed=player_embed(p), ephemeral=False,
     )
 
 
@@ -717,7 +717,7 @@ async def arma_propria(interaction: discord.Interaction, texto: str):
 async def ego_cmd(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True)
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False)
         return
     if not p.get("ego"):
         if p["nivel"] >= 6:
@@ -725,17 +725,17 @@ async def ego_cmd(interaction: discord.Interaction):
             _salvar(interaction.user.id, p)
             await interaction.response.send_message(
                 "🔥 **EGO LIBERADO!** Na próxima partida seus chutes ganham força. Boa partida, egoísta.",
-                embed=player_embed(p), ephemeral=True,
+                embed=player_embed(p), ephemeral=False,
             )
         else:
             await interaction.response.send_message(
                 f"EGO travado. Chegue no **nível 6** (você está no {p['nivel']}) treinando com `/treinar`.",
-                ephemeral=True,
+                ephemeral=False,
             )
         return
     await interaction.response.send_message(
         "🔥 Seu EGO já está liberado. Ele ativa sozinho nas partidas — chute com tudo!",
-        embed=player_embed(p), ephemeral=True,
+        embed=player_embed(p), ephemeral=False,
     )
 
 
@@ -1344,10 +1344,10 @@ class ObservacaoSelect(Select):
             await interaction.response.send_message("Só o dono observa.", ephemeral=True); return
         mine = _get(self.uid)
         if mine is None:
-            await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True); return
+            await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
         alvo = next((q for q in _outros_jogadores(mine) if str(q.get("uid") or "") == self.alvo_uid), None)
         if alvo is None:
-            await interaction.response.send_message("Esse jogador nao esta mais nesta sessao.", ephemeral=True); return
+            await interaction.response.send_message("Esse jogador nao esta mais nesta sessao.", ephemeral=False); return
         acao = self.values[0]
         _salvar_observacao(mine, alvo, acao)
         _salvar(self.uid, mine)
@@ -1355,7 +1355,7 @@ class ObservacaoSelect(Select):
             tipo = "companheiro" if _mesmo_time(mine, alvo) else "rival"
             await interaction.response.send_message(
                 f"👀 **{mine['nome']} observou {alvo['nome']}** ({tipo}): decidiu **{OBS_LABEL.get(acao, acao)}** pra ele. "
-                f"Vale na proxima partida: `/jogar` realiza a sua observacao!", ephemeral=True)
+                f"Vale na proxima partida: `/jogar` realiza a sua observacao!", ephemeral=False)
         except Exception:
             pass
 
@@ -1376,9 +1376,9 @@ class JogarButton(Button):
             return
         p = _get(self.uid)
         if p is None:
-            await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True)
+            await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False)
             return
-        await interaction.response.defer(ephemeral=True)
+        await interaction.response.defer(ephemeral=False)
         # --- partida REAL, publicada no feed (quem assistir ve os mesmos lances) ---
         _uid = str(self.uid)
         _PARTIDAS_AOVIVO.setdefault(_uid, {"lances": [], "inicio": time.time(), "fim": None, "resultado": None})
@@ -1399,7 +1399,7 @@ class JogarButton(Button):
                 title=f"🔴 AO VIVO: Partida 11x11 — {p['nome']} (camisa 9)",
                 description=f"Estilo: **{ESTILOS.get(p.get('arma_estilo','equilibrada'), ESTILOS['equilibrada'])['nome']}** ({_bonus_texto(_bonus_estilo(p))}) • Arma: **{_arma_atual(p).get('nome','-')}**\nBola rolando... 🟢",
                 color=discord.Color.blue())
-            _msg_vivo = await interaction.followup.send(embed=_e0, ephemeral=True)
+            _msg_vivo = await interaction.followup.send(embed=_e0, ephemeral=False)
         except Exception:
             _msg_vivo = None
         if _msg_vivo is not None:
@@ -1471,9 +1471,9 @@ class JogarButton(Button):
             try:
                 await _msg_vivo_ref.edit(embed=e)
             except Exception:
-                await interaction.followup.send(embed=e, ephemeral=True)
+                await interaction.followup.send(embed=e, ephemeral=False)
         else:
-            await interaction.followup.send(embed=e, ephemeral=True)
+            await interaction.followup.send(embed=e, ephemeral=False)
 
 
 class JogarView(View):
@@ -1486,7 +1486,7 @@ class JogarView(View):
 async def jogar(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True)
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False)
         return
     ego_txt = "🔥 EGO liberado — ativa na partida!" if p.get("ego") else "Treine até o nível 6 pra liberar o EGO."
     outros = _outros_jogadores(p)
@@ -1502,11 +1502,11 @@ async def jogar(interaction: discord.Interaction):
             f"👀 **Observação pré-partida** — olhe quem está em campo e decida com cada um "
             f"(passar / ignorar / rivalizar). Vale pra ESTA partida:\n{_lista}\n"
             f"Use os menus abaixo, decida, e use `/jogar` de novo pra apitar! {ego_txt}",
-            view=ObservacaoView(str(interaction.user.id), outros[:5]), ephemeral=True
+            view=ObservacaoView(str(interaction.user.id), outros[:5]), ephemeral=False
         )
         return
     await interaction.response.send_message(
-        f"Pronto pra partida? {ego_txt}", view=JogarView(str(interaction.user.id)), ephemeral=True
+        f"Pronto pra partida? {ego_txt}", view=JogarView(str(interaction.user.id)), ephemeral=False
     )
 
 
@@ -1514,11 +1514,11 @@ async def jogar(interaction: discord.Interaction):
 async def observar(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True); return
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
     outros = _outros_jogadores(p)
     if not outros:
         await interaction.response.send_message(
-            "👀 Ninguém mais nesta sessão ainda — convide amigos pra `/comecar` e depois observe quem tá em campo aqui.", ephemeral=True); return
+            "👀 Ninguém mais nesta sessão ainda — convide amigos pra `/comecar` e depois observe quem tá em campo aqui.", ephemeral=False); return
     _obs = _obs_map(p)
     _lista = "\n".join(
         f"• **{q['nome']}** ({'companheiro' if _mesmo_time(p, q) else 'rival'}"
@@ -1529,7 +1529,7 @@ async def observar(interaction: discord.Interaction):
     await interaction.response.send_message(
         f"👀 **Observação** — decida com cada jogador em campo (passar pra ele / ignorar / rivalizar). "
         f"A partida (`/jogar`) realiza a sua decisão:\n{_lista}",
-        view=ObservacaoView(str(interaction.user.id), outros[:5]), ephemeral=True)
+        view=ObservacaoView(str(interaction.user.id), outros[:5]), ephemeral=False)
 
 
 @bot.tree.command(guild=discord.Object(id=1586984786361057343), name="tutorial", description="Como jogar o Blue Lock: passo a passo do zero ao nº1")
@@ -1560,7 +1560,7 @@ async def tutorial(interaction: discord.Interaction):
         ),
         color=discord.Color.blue(),
     )
-    await interaction.response.send_message(embed=e, ephemeral=True)
+    await interaction.response.send_message(embed=e, ephemeral=False)
 
 
 CLUBES_NEO = [
@@ -1610,7 +1610,7 @@ def _progresso_lado(p: dict) -> str:
 async def carreira(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True); return
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
     idx = int(p.get("carreira_fase", 0)); fase = _fase_atual(p)
     mapa = "\n".join(
         ("✅" if i < idx else ("👉" if i == idx else "🔒") + f" **{f2['nome']}** — {f2['desc']}")
@@ -1621,15 +1621,15 @@ async def carreira(interaction: discord.Interaction):
         description=f"**Fase atual: {fase['nome']}**\n{_progresso_fase(p)}\n{_progresso_lado(p)}\n\n{mapa}",
         color=discord.Color.blue(),
     )
-    await interaction.response.send_message(embed=e, ephemeral=True)
+    await interaction.response.send_message(embed=e, ephemeral=False)
 
 
 @bot.tree.command(guild=discord.Object(id=1586984786361057343), name="piquepega", description="Pique-Pega (Oni Pretend): fuja do pegador com a bola por 136s (velocidade/drible)")
 async def piquepega(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True); return
-    await interaction.response.defer(ephemeral=True)
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
+    await interaction.response.defer(ephemeral=False)
     fugitivo = random.choice(["o pegador (um zagueiro qualquer)", "o oni de plantão", "o menino da bola presa", "um meio-campo rápido"])
     chance = 0.35 + (_atributo_efetivo(p, "Velocidade") - 10) * 0.02 + (_atributo_efetivo(p, "Drible") - 10) * 0.015 + _bonus_habilidades(p).get("gol_pct", 0) * 0.01
     chance = max(0.15, min(0.85, chance))
@@ -1639,13 +1639,13 @@ async def piquepega(interaction: discord.Interaction):
         _salvar(interaction.user.id, p)
         await interaction.followup.send(
             f"🏃 **Fugiu!** Você escapou do {fugitivo} com a bola por 136 segundos e NÃO terminou como pegador! +45 XP{msg_xp}\nProgresso: {_progresso_fase(p)}",
-            ephemeral=True)
+            ephemeral=False)
     else:
         _ganhar_xp(p, 10)
         _salvar(interaction.user.id, p)
         await interaction.followup.send(
             f"😮‍💨 O {fugitivo} te pegou com a bola... você terminou como o pegador! Treine Velocidade/Drible com `/treinar` e tenta fugir de novo.",
-            ephemeral=True)
+            ephemeral=False)
 
 
 class Time3Select(Select):
@@ -1658,11 +1658,11 @@ class Time3Select(Select):
             await interaction.response.send_message("Só o dono monta o time.", ephemeral=True); return
         p = _get(self.uid)
         if p is None:
-            await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True); return
+            await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
         p.setdefault("carreira", {})["time3_parceiros"] = list(self.values)
         nomes = ", ".join(par["nome"] for par in PARCEIROS_TIME3 if par["id"] in self.values)
         _salvar(self.uid, p)
-        await interaction.response.send_message(f"👥 **Time de 3 montado:** você + {nomes}! Agora vença 3 partidas com `/jogar` (ou `/time3` de novo).", ephemeral=True)
+        await interaction.response.send_message(f"👥 **Time de 3 montado:** você + {nomes}! Agora vença 3 partidas com `/jogar` (ou `/time3` de novo).", ephemeral=False)
 
 class Time3View(View):
     def __init__(self, uid: str):
@@ -1672,10 +1672,10 @@ class Time3View(View):
 async def time3(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True); return
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
     await interaction.response.send_message(
         "Escolha **2 parceiros** pro seu Time de 3 (o bônus deles vale nos lances):",
-        view=Time3View(str(interaction.user.id)), ephemeral=True)
+        view=Time3View(str(interaction.user.id)), ephemeral=False)
 
 
 class ClubeSelect(Select):
@@ -1688,11 +1688,11 @@ class ClubeSelect(Select):
             await interaction.response.send_message("Só o dono escolhe o clube.", ephemeral=True); return
         p = _get(self.uid)
         if p is None:
-            await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True); return
+            await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
         p.setdefault("carreira", {})["neo_clube"] = self.values[0]
         clube = next(c for c in CLUBES_NEO if c["id"] == self.values[0])
         _salvar(self.uid, p)
-        await interaction.response.send_message(f"🌍 **Você escolheu {clube['nome']}!** {clube['desc']} Agora faça pontos na Liga Neo Egoísta jogando com `/jogar` (30 pontos = convocado pros 23).", ephemeral=True)
+        await interaction.response.send_message(f"🌍 **Você escolheu {clube['nome']}!** {clube['desc']} Agora faça pontos na Liga Neo Egoísta jogando com `/jogar` (30 pontos = convocado pros 23).", ephemeral=False)
 
 class ClubeView(View):
     def __init__(self, uid: str):
@@ -1702,18 +1702,18 @@ class ClubeView(View):
 async def clube(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True); return
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
     await interaction.response.send_message(
         "Qual clube U-20 europeu você vai treinar na **Liga Neo Egoísta**?",
-        view=ClubeView(str(interaction.user.id)), ephemeral=True)
+        view=ClubeView(str(interaction.user.id)), ephemeral=False)
 
 
 @bot.tree.command(guild=discord.Object(id=1586984786361057343), name="wildcard", description="Wild Card: segunda chance secreta de quem foi eliminado (só 1 sobrevive)")
 async def wildcard(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True); return
-    await interaction.response.defer(ephemeral=True)
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
+    await interaction.response.defer(ephemeral=False)
     chance = 0.25 + (_media(p) - 10) * 0.015 + _bonus_habilidades(p).get("gol_pct", 0) * 0.008
     chance = max(0.10, min(0.70, chance))
     if random.random() < chance:
@@ -1722,12 +1722,12 @@ async def wildcard(interaction: discord.Interaction):
         _salvar(interaction.user.id, p)
         await interaction.followup.send(
             f"🃏 **WILD CARD VENCIDO!** De todos os eliminados, só VOCÊ ficou de pé — igual ao Kunigami! Segunda chance garantida. +80 XP{msg_xp}",
-            ephemeral=True)
+            ephemeral=False)
     else:
         _ganhar_xp(p, 15); _salvar(interaction.user.id, p)
         await interaction.followup.send(
             "🃏 O Wild Card te engoliu dessa vez... Treine mais (`/treinar`, `/jogar`) e tente a segunda chance de novo.",
-            ephemeral=True)
+            ephemeral=False)
 
 
 @bot.tree.command(guild=discord.Object(id=1586984786361057343), name="sideb", description="Side-B do Buratsuta (só na Copa U-20): Bird Cage, depois Taboo Game")
@@ -1739,18 +1739,18 @@ async def sideb(interaction: discord.Interaction):
     O Ego jura que não escala os vencedores."""
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True); return
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
     av = p.setdefault("carreira", {}); f = p.setdefault("feitos", {})
     if _eh_sideb(p):
         await interaction.response.send_message(
             f"🐍 **Você é Buratsuta 3!** Um dos 26 do Japão U-20 pelo Side-B do Buratsuta. "
             f"O Ego jurou que não vai te escalar... mas a vaga é sua. Pontos na Copa: {av.get('sideb_pontos',0)}. "
-            f"Brilhe com `/jogar` e prove que ele está errado!", ephemeral=True); return
+            f"Brilhe com `/jogar` e prove que ele está errado!", ephemeral=False); return
     if int(p.get("carreira_fase", 0)) < 6:
         await interaction.response.send_message(
             "🐍 O Side-B ainda nem existe... No mangá, o Buratsuta só monta a seleção dele "
             "**no fim**, durante a fase de grupos da **Copa do Mundo U-20** — depois que a Liga Neo Egoísta "
-            "acaba e o Ego fecha os 23. Termine a Liga Neo (`/carreira`) e volte aqui na Copa.", ephemeral=True); return
+            "acaba e o Ego fecha os 23. Termine a Liga Neo (`/carreira`) e volte aqui na Copa.", ephemeral=False); return
     etapa = av.get("sideb_etapa", "")
     if etapa == "":
         # BIRD CAGE: 301 jogadores, 25 times (um de 13). Voce e um parceiro viram os
@@ -1773,11 +1773,11 @@ async def sideb(interaction: discord.Interaction):
                 f"a roubar a bola da jaula em 136 segundos (você + {parceiro})! Agora a segunda etapa: o **Taboo Game** — "
                 f"times de 6 disputam torneio, e o Buratsuta tirou sua melhor estatística: você está **PROIBIDO de {tabu}** "
                 f"(**{NOME_ATTR[tabu_attr]}** — sua maior estatística, ignorada no Taboo Game; igual ao Nagi, cujo domínio era o forte dele e foi proibido). "
-                f"Use `/sideb` de novo pra jogar o Taboo Game.", ephemeral=True); return
+                f"Use `/sideb` de novo pra jogar o Taboo Game.", ephemeral=False); return
         _ganhar_xp(p, 10); _salvar(interaction.user.id, p)
         await interaction.response.send_message(
             f"🐍 A jaula segurou a bola por 136 segundos... você e {parceiro} não conseguiram roubar dessa vez. "
-            f"Só **3 duplas** passam entre 301 jogadores. Treine Velocidade/Instinto com `/treinar` e tente a Bird Cage de novo com `/sideb`.", ephemeral=True); return
+            f"Só **3 duplas** passam entre 301 jogadores. Treine Velocidade/Instinto com `/treinar` e tente a Bird Cage de novo com `/sideb`.", ephemeral=False); return
     if etapa == "taboo":
         # TABOO GAME: torneio de times de 6 com a sua MELHOR estatistica proibida.
         # A chance sai de _chance_gol_taboo (atributo mais forte zerado no calculo).
@@ -1793,12 +1793,12 @@ async def sideb(interaction: discord.Interaction):
                 f"🐍🏆 **TABOO GAME VENCIDO — VOCÊ É BURATSUTA 3!** Mesmo sem **{NOME_ATTR[tabu_attr]}** (sua melhor estatística, proibida de {tabu}), você brilhou no torneio de 6! "
                 f"O Buratsuta te escolheu: você entra nos **26 do Japão U-20** na Copa do Mundo (com Sae Itoshi, a outra vaga do Buratsuta). "
                 f"O Ego jurou que NÃO vai te escalar, mas a vaga é sua — e você entregou o controle da carreira pro Buratsuta. "
-                f"Prove que o Ego está errado jogando a Copa com `/jogar`! +100 XP{msg_xp}", ephemeral=True); return
+                f"Prove que o Ego está errado jogando a Copa com `/jogar`! +100 XP{msg_xp}", ephemeral=False); return
         _ganhar_xp(p, 15); _salvar(interaction.user.id, p)
         await interaction.response.send_message(
             f"🐍 O Taboo Game te pegou: sem **{NOME_ATTR[tabu_attr]}** (proibido de {tabu}), seu time caiu no torneio... "
-            f"Treine (`/treinar`), monte sua arma e tente de novo com `/sideb`.", ephemeral=True); return
-    await interaction.response.send_message("🐍 Side-B: use `/sideb` pra disputar a seletiva do Buratsuta.", ephemeral=True)
+            f"Treine (`/treinar`), monte sua arma e tente de novo com `/sideb`.", ephemeral=False); return
+    await interaction.response.send_message("🐍 Side-B: use `/sideb` pra disputar a seletiva do Buratsuta.", ephemeral=False)
 
 
 @bot.tree.command(guild=discord.Object(id=1586984786361057343), name="assistir", description="Assistir partidas REAIS de outros jogadores (ao vivo ou replay da última)")
@@ -1808,13 +1808,13 @@ async def assistir(interaction: discord.Interaction):
     (pode ser ele, um companheiro ou um adversário) com sua nota."""
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True); return
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
     outros = _outros_jogadores(p)
     if not outros:
         await interaction.response.send_message(
             "📺 Nenhum outro jogador nesta sessão pra assistir ainda. Convide amigos pra usar `/comecar` — "
             "quando tiver gente jogando, as partidas deles aparecem aqui AO VIVO, com nota e melhor da partida. "
-            "Enquanto isso, treine com `/treinar` e jogue com `/jogar`.", ephemeral=True); return
+            "Enquanto isso, treine com `/treinar` e jogue com `/jogar`.", ephemeral=False); return
     # igual ao Blue Lock da vida real: quem esta AO VIVO jogando e assistivel;
     # sem ninguem ao vivo, da pra rever a ULTIMA partida real de outro jogador.
     ao_vivo = [q for q in outros if str(q.get("uid") or "") in _PARTIDAS_AOVIVO]
@@ -1829,7 +1829,7 @@ async def assistir(interaction: discord.Interaction):
             await interaction.response.send_message(
                 "📺 Ninguém jogando ao vivo agora, e nenhum outro jogador tem uma partida pra rever ainda. "
                 "Quando um amigo clicar em `/jogar`, a partida dele aparece aqui — ao vivo enquanto ele joga, "
-                "e pra rever depois. Enquanto isso, jogue você: com `/jogar` sua partida vira assistível pros outros!", ephemeral=True); return
+                "e pra rever depois. Enquanto isso, jogue você: com `/jogar` sua partida vira assistível pros outros!", ephemeral=False); return
         alvo = random.choice(com_replay)
         uid_alvo = str(alvo.get("uid") or "")
         feed = {}
@@ -1862,8 +1862,8 @@ async def assistir(interaction: discord.Interaction):
              "notas": {alvo["nome"]: 6.0}}
     e = _embed(foto0)
     e.add_field(name="Lances dele (ao vivo)", value="Bola rolando... 🟢", inline=False)
-    await interaction.response.defer(ephemeral=True)
-    msg = await interaction.followup.send(embed=e, ephemeral=True)
+    await interaction.response.defer(ephemeral=False)
+    msg = await interaction.followup.send(embed=e, ephemeral=False)
     lances = []
     foto_final = foto0
     # PARTIDA REAL: os lances que o dono publicou no feed ao clicar em /jogar.
@@ -1948,7 +1948,7 @@ class PosicaoSelect(Select):
             await interaction.response.send_message("Só o dono escolhe a posição.", ephemeral=True); return
         p = _get(self.uid)
         if p is None:
-            await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True); return
+            await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
         pos = next(c for c in POSICOES if c["id"] == self.values[0])
         if not self.venceu:
             # perdeu no jokenpo: time define (sorteia se voce insistir em outra)
@@ -1958,13 +1958,13 @@ class PosicaoSelect(Select):
             _salvar(self.uid, p)
             await interaction.response.send_message(
                 f"🤷 Você perdeu no jokenpô — o time decidiu: **{definida['nome']}**. ({definida['desc']}) "
-                f"Bônus da posição: {_bonus_texto(definida.get('bonus'))}. Treine com `/treinar` e tente o jokenpô de novo com `/posicao`.", ephemeral=True); return
+                f"Bônus da posição: {_bonus_texto(definida.get('bonus'))}. Treine com `/treinar` e tente o jokenpô de novo com `/posicao`.", ephemeral=False); return
         p["posicao"] = pos["nome"]
         p["posicao_definida_em"] = "voce venceu no pedra-papel-tesoura e escolheu"
         _salvar(self.uid, p)
         await interaction.response.send_message(
             f"🏆 **Você venceu no pedra-papel-tesoura!** Igual ao Isagi no Time Z: posição escolhida por você — **{pos['nome']}**. "
-            f"({pos['desc']}) Bônus da posição: {_bonus_texto(pos.get('bonus'))}.", ephemeral=True)
+            f"({pos['desc']}) Bônus da posição: {_bonus_texto(pos.get('bonus'))}.", ephemeral=False)
 
 class PosicaoView(View):
     def __init__(self, uid: str, venceu: bool):
@@ -1974,7 +1974,7 @@ class PosicaoView(View):
 async def posicao(interaction: discord.Interaction, escolha: str = None):
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True); return
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
     esc = (escolha or "").strip().lower()
     if esc not in ("pedra", "papel", "tesoura"):
         await interaction.response.send_message(
@@ -1982,23 +1982,23 @@ async def posicao(interaction: discord.Interaction, escolha: str = None):
             "No mangá, o Time Z jogou jokenpô pra decidir quem escolhia a posição (Isagi venceu e foi de atacante). "
             "Jogue: `/posicao pedra`, `/posicao papel` ou `/posicao tesoura`. "
             "Quem vence escolhe a posição; quem perde, o time define. Você não escolhe o quarto nem o time — isso o Blue Lock sorteia.",
-            ephemeral=True); return
+            ephemeral=False); return
     bot_escolha = random.choice(["pedra", "papel", "tesoura"])
     res = _jokenpo_resultado(esc, bot_escolha)
     emoji = {"pedra": "🪨", "papel": "📄", "tesoura": "✂️"}
     if res == 0:
         await interaction.response.send_message(
             f"🤝 Empate! Você: {emoji[esc]} **{esc}** × Bot: {emoji[bot_escolha]} **{bot_escolha}**. "
-            f"Jogue de novo: `/posicao pedra|papel|tesoura`.", ephemeral=True); return
+            f"Jogue de novo: `/posicao pedra|papel|tesoura`.", ephemeral=False); return
     if res == 1:
         await interaction.response.send_message(
             f"🏆 **Você venceu!** Você: {emoji[esc]} **{esc}** × Bot: {emoji[bot_escolha]} **{bot_escolha}**. "
             f"Igual ao Isagi: agora VOCÊ escolhe a posição:",
-            view=PosicaoView(str(interaction.user.id), True), ephemeral=True); return
+            view=PosicaoView(str(interaction.user.id), True), ephemeral=False); return
     await interaction.response.send_message(
         f"😅 Você perdeu. Você: {emoji[esc]} **{esc}** × Bot: {emoji[bot_escolha]} **{bot_escolha}**. "
         f"O time define sua posição — escolha uma mesmo assim e o time sorteia outra:",
-        view=PosicaoView(str(interaction.user.id), False), ephemeral=True)
+        view=PosicaoView(str(interaction.user.id), False), ephemeral=False)
 
 
 # ---------------- quimica entre jogadores ----------------
@@ -2006,25 +2006,25 @@ async def posicao(interaction: discord.Interaction, escolha: str = None):
 async def quimica(interaction: discord.Interaction, jogador: str = None):
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True); return
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
     outros = _outros_jogadores(p)
     if jogador:
         alvo = next((q for q in outros if q["nome"].lower() == jogador.strip().lower()), None)
         if alvo is None:
             await interaction.response.send_message(
                 f"🤷 Não achei **{jogador}** nesta sessão. Jogadores aqui: "
-                + (", ".join(q["nome"] for q in outros) or "nenhum ainda — convide amigos pra `/comecar`.") + ".", ephemeral=True); return
+                + (", ".join(q["nome"] for q in outros) or "nenhum ainda — convide amigos pra `/comecar`.") + ".", ephemeral=False); return
     elif outros:
         alvo = random.choice(outros)
     else:
         await interaction.response.send_message(
             "⚗️ Química é com OUTRO jogador real. Ninguém mais nesta sessão ainda — convide amigos pra `/comecar`, "
-            "depois observe ele com `/observar` e faça tabela/assistência em `/jogar`.", ephemeral=True); return
+            "depois observe ele com `/observar` e faça tabela/assistência em `/jogar`.", ephemeral=False); return
     await interaction.response.send_message(
         f"⚗️ {p['nome']} + {alvo['nome']} — {_quimica_texto(p, alvo)} "
         f"(mesmo time: {'sim 🤝' if _mesmo_time(p, alvo) else 'não ⚔️'}).\n"
         f"Suba com tabela/assistência em `/jogar` (+5 a +8) — e observar ele antes (`/observar`) aumenta a chance de tabela com ele.",
-        ephemeral=True)
+        ephemeral=False)
 
 
 
@@ -2033,21 +2033,21 @@ async def ranking(interaction: discord.Interaction):
     with _LOCK:
         itens = sorted(JOGADORES.values(), key=lambda x: (_numero_rank(x), -x["gols"], x["nome"]))
     if not itens:
-        await interaction.response.send_message("Nenhum jogador ainda. Use `/comecar`!", ephemeral=True)
+        await interaction.response.send_message("Nenhum jogador ainda. Use `/comecar`!", ephemeral=False)
         return
     linhas = []
     for i, p in enumerate(itens[:10], 1):
         medalha = ["🥇", "🥈", "🥉"][i - 1] if i <= 3 else f"{i}º"
         linhas.append(f"{medalha} **{p['nome']}** — nº {_numero_rank(p)}/300, {p['gols']} gol(is), nível {p['nivel']}")
     e = discord.Embed(title="🏆 Ranking de gols", description="\n".join(linhas), color=discord.Color.gold())
-    await interaction.response.send_message(embed=e, ephemeral=True)
+    await interaction.response.send_message(embed=e, ephemeral=False)
 
 
 @bot.tree.command(guild=discord.Object(id=1586984786361057343), name="reset", description="Apagar seu jogador e recomeçar do zero")
 async def reset(interaction: discord.Interaction):
     with _LOCK:
         JOGADORES.pop(str(interaction.user.id), None)
-    await interaction.response.send_message("Jogador apagado. Use `/comecar` pra recomeçar!", ephemeral=True)
+    await interaction.response.send_message("Jogador apagado. Use `/comecar` pra recomeçar!", ephemeral=False)
 
 
 # ---------------- painel HTTP ----------------
@@ -2137,9 +2137,9 @@ def _embrulhar():
                 msg = "Algo falhou, mas o Blue Lock Bot tá no ar. Tenta de novo em alguns segundos."
                 try:
                     if interaction.response.is_done():
-                        await interaction.followup.send(msg, ephemeral=True)
+                        await interaction.followup.send(msg, ephemeral=False)
                     else:
-                        await interaction.response.send_message(msg, ephemeral=True)
+                        await interaction.response.send_message(msg, ephemeral=False)
                 except Exception:
                     pass
 
