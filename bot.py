@@ -47,7 +47,7 @@ import discord
 from discord.ext import commands
 from discord.ui import Button, Select, View
 
-VERSAO_BOT = "blue-lock-carreira-22"
+VERSAO_BOT = "blue-lock-carreira-22+debug"
 TOKEN = os.getenv("DISCORD_TOKEN", "")
 BASE = Path(__file__).parent
 
@@ -470,6 +470,9 @@ def player_embed(p: dict) -> discord.Embed:
 
 
 # ---------------- comandos ----------------
+import logging
+for _n in ("discord", "discord.http", "discord.gateway"):
+    logging.getLogger(_n).setLevel(logging.DEBUG)
 intents = discord.Intents.default()
 bot = commands.Bot(command_prefix="/", intents=intents)
 
