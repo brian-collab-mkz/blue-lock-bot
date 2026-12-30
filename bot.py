@@ -47,7 +47,7 @@ import discord
 from discord.ext import commands
 from discord.ui import Button, Select, View
 
-VERSAO_BOT = "blue-lock-carreira-27"
+VERSAO_BOT = "blue-lock-carreira-28"
 TOKEN = os.getenv("DISCORD_TOKEN", "")
 BASE = Path(__file__).parent
 
@@ -406,29 +406,21 @@ def _salvar(uid, p: dict) -> None:
 def player_embed(p: dict) -> discord.Embed:
     arma = _arma_atual(p)
     estilo = ESTILOS.get(p.get("arma_estilo", "equilibrada"), ESTILOS["equilibrada"])
-    linhas = "\n".join(
-        f"**{NOME_ATTR[a]}:** {p['atributos'][a]}" for a in ATRIBUTOS
-    )
     flow_txt = "🔥 EM FLOW" if p.get("flow_ativo") else f"{p.get('flow', 0)}/100"
     fase = _fase_atual(p)
     lado_txt = _texto_lado(p)
-    _av = p.get("carreira") or {}
-    if _av.get("sideb_etapa") == "taboo":
-        lado_txt += " 🐍 Side-B: passou da Bird Cage — falta o Taboo Game (`/sideb`)"
-    elif int(p.get("carreira_fase", 0)) >= 6 and not _eh_sideb(p):
-        lado_txt += " 🐍 Side-B aberto na Copa! (`/sideb`)"
     bonus_txt = _bonus_texto(_bonus_estilo(p))
+    # curto e direto: 2 campos lado a lado, 1 linha por dado (sem lista longa)
+    attrs = " • ".join(f"{NOME_ATTR[a]} **{p['atributos'][a]}**" for a in ATRIBUTOS)
+    obs_txt = ""
     _obs = p.get("observacao") or {}
     if _obs:
         _nomes_obs = {}
         with _LOCK:
             for _q in JOGADORES.values():
                 _nomes_obs[str(_q.get("uid") or "")] = _q["nome"]
-        _linhas_obs = "\n".join(
-            f"👀 {_nomes_obs.get(k, k)}: **{v}**" for k, v in list(_obs.items())[:5])
-        obs_txt = "\nObservação:\n" + _linhas_obs
-    else:
-        obs_txt = ""
+        obs_txt = " • ".join(f"👀 {_nomes_obs.get(k, k)}: **{v}**" for k, v in list(_obs.items())[:3])
+    quim_txt = ""
     _qs = p.get("quimica") or {}
     if _qs:
         _nomes = {}
@@ -436,36 +428,32 @@ def player_embed(p: dict) -> discord.Embed:
             for _q in JOGADORES.values():
                 _nomes[str(_q.get("uid") or "")] = _q["nome"]
                 _nomes[_q["nome"]] = _q["nome"]
-        _linhas_q = "\n".join(
-            f"⚗️ **{(_nomes.get(ch.split('|')[0]) or ch.split('|')[0]) if ch.split('|')[0] in _nomes else ch}** — {v}/100"
-            for ch, v in sorted(_qs.items(), key=lambda kv: -kv[1])[:5]
+        quim_txt = " • ".join(
+            f"⚗️ **{(_nomes.get(ch.split('|')[0]) or ch.split('|')[0]) if ch.split('|')[0] in _nomes else ch}** {v}/100"
+            for ch, v in sorted(_qs.items(), key=lambda kv: -kv[1])[:3]
         )
-        quimica_txt = "\n" + _linhas_q
-    else:
-        quimica_txt = ""
     e = discord.Embed(
         title=f"⚽ {p['nome']} — Nível {p['nivel']}/{NIVEL_MAX}",
         description=(
-            f"Número (ranking): **{_numero_rank(p)}**/300 • Quarto: **{p.get('quarto','Z-201')}**\n"
-            f"Posição: **{p['posicao']}**\n"
-            f"Estilo: **{estilo['nome']}** ({bonus_txt})\n"
-            f"Arma: **{arma['nome']}** — recebe {arma.get('recebe','')}, bate {arma.get('bate','')}\n"
-            f"EGO: **{'Liberado 🔥' if p.get('ego') else 'Travado'}**"
-            + (f" (usado {p['ego_uso']}×)" if p.get("ego") else "")
-            + f"\nFlow: **{flow_txt}**\nCarreira: **{fase['nome']}** — {lado_txt}{quimica_txt}{obs_txt}"
+            f"Nº **{_numero_rank(p)}**/300 • Quarto **{p.get('quarto','Z-201')}** • Posição **{p['posicao']}**\n"
+            f"Estilo **{estilo['nome']}** ({bonus_txt}) • Arma **{arma['nome']}**\n"
+            f"EGO **{'Liberado 🔥' if p.get('ego') else 'Travado'}** • Flow **{flow_txt}**"
         ),
         color=discord.Color.blue(),
     )
-    e.add_field(name="Atributos", value=linhas, inline=True)
+    e.add_field(name="Atributos", value=attrs, inline=False)
     e.add_field(
-        name="Carreira",
-        value=(
-            f"Gols: **{p['gols']}**\nPartidas: **{p['partidas']}**\n"
-            f"Vitórias: **{p['vitorias']}**\nXP: **{p['xp']}/{_xp_precisa(p['nivel'])}**"
-        ),
-        inline=True,
+        name="Resumo",
+        value=(f"Gols **{p['gols']}** • Partidas **{p['partidas']}** • Vitórias **{p['vitorias']}**"
+               f" • XP **{p['xp']}/{_xp_precisa(p['nivel'])}** • Média **{_media(p)}**"),
+        inline=False,
     )
-    e.set_footer(text=f"Média { _media(p)} • Treine com /treinar")
+    e.add_field(name="Carreira", value=f"**{fase['nome']}** — {lado_txt}", inline=False)
+    if quim_txt:
+        e.add_field(name="Química", value=quim_txt, inline=False)
+    if obs_txt:
+        e.add_field(name="Observação", value=obs_txt, inline=False)
+    e.set_footer(text="Treine com /treinar")
     return e
 
 
@@ -518,12 +506,8 @@ async def comecar(interaction: discord.Interaction):
         p["uid"] = uid
         JOGADORES[uid] = p
     await interaction.response.send_message(
-        "Bem-vindo ao Blue Lock! ⚽🔥\nVocê é um atacante preso na seleção dos egoístas. "
-        f"Seu **número de ranking é {_numero_rank(p)}** (embaralhado entre 1 e 300 — no mangá o número é o ranking, Isagi era 299!) "
-        f"e seu **quarto é o {p.get('quarto','Z-201')}** (sorteado, você não escolhe o time). "
-        "Treine, crie sua arma, entre em Flow, libere o EGO e vire o nº1.\n\n"
-        "Comece com `/treinar`, depois `/posicao` (pedra-papel-tesoura pra escolher a posição), `/arma`, `/ego` e `/jogar`. "
-        "🏃 Treine/jogue que a **Anri Teieri** pode te chamar pro treino especial.",
+        f"Bem-vindo ao Blue Lock! ⚽ Nº **{_numero_rank(p)}** • Quarto **{p.get('quarto','Z-201')}**.\n"
+        "Comece com `/treinar` → `/posicao` → `/arma` → `/jogar`. 🏃 A **Anri** pode te chamar jogando!",
         embed=player_embed(p),
         ephemeral=False,
     )
@@ -1512,11 +1496,11 @@ async def jogar(interaction: discord.Interaction):
     outros = _outros_jogadores(p)
     if outros and not _obs_map(p):
         _obs = _obs_map(p)
-        _lista = "\n".join(
-            f"• **{q['nome']}** ({'companheiro' if _mesmo_time(p, q) else 'rival'}"
-            f"{(', químico ' + str(_quimica_de(p, q)) + '/100') if _quimica_de(p, q) else ''}"
+        _lista = " • ".join(
+            f"**{q['nome']}** ({'companheiro' if _mesmo_time(p, q) else 'rival'}"
+            f"{(', química ' + str(_quimica_de(p, q)) + '/100') if _quimica_de(p, q) else ''}"
             f"{(' — já decidiu: ' + _obs.get(str(q.get('uid') or ''), '')) if _obs.get(str(q.get('uid') or '')) else ''})"
-            for q in outros[:10]
+            for q in outros[:5]
         )
         await interaction.response.send_message(
             f"👀 **Observação pré-partida** — olhe quem está em campo e decida com cada um "
@@ -1540,11 +1524,11 @@ async def observar(interaction: discord.Interaction):
         await interaction.response.send_message(
             "👀 Ninguém mais nesta sessão ainda — convide amigos pra `/comecar` e depois observe quem tá em campo aqui.", ephemeral=False); return
     _obs = _obs_map(p)
-    _lista = "\n".join(
-        f"• **{q['nome']}** ({'companheiro' if _mesmo_time(p, q) else 'rival'}"
+    _lista = " • ".join(
+        f"**{q['nome']}** ({'companheiro' if _mesmo_time(p, q) else 'rival'}"
         f"{(' — químico ' + str(_quimica_de(p, q)) + '/100') if _quimica_de(p, q) else ''}"
         f"{(' — já decidiu: ' + _obs.get(str(q.get('uid') or ''), '')) if _obs.get(str(q.get('uid') or '')) else ''})"
-        for q in outros[:10]
+        for q in outros[:5]
     )
     await interaction.response.send_message(
         f"👀 **Observação** — decida com cada jogador em campo (passar pra ele / ignorar / rivalizar). "
@@ -1638,7 +1622,7 @@ async def carreira(interaction: discord.Interaction):
     )
     e = discord.Embed(
         title=f"🏁 Carreira — {p['nome']}",
-        description=f"**Fase atual: {fase['nome']}**\n{_progresso_fase(p)}\n{_progresso_lado(p)}\n\n{mapa}",
+        description=f"**Fase atual: {fase['nome']}** — {_progresso_fase(p)}\n{_progresso_lado(p)}\n{mapa}",
         color=discord.Color.blue(),
     )
     await interaction.response.send_message(embed=e, ephemeral=False)
@@ -1959,11 +1943,13 @@ def _jokenpo_resultado(jogador: str, bot_escolha: str) -> int:
     return 1 if (j == 0 and b == 1) or (j == 1 and b == 2) or (j == 2 and b == 0) else -1
 
 class PosicaoSelect(Select):
-    def __init__(self, uid: str, venceu: bool):
-        super().__init__(placeholder="Escolha sua posição" if venceu else "Posição definida pelo time (voce perdeu no jokenpo)",
+    """Menu SO de quem venceu o jokenpo. Quem perdeu nunca ve este menu:
+    o bot sorteia a posicao sozinho no proprio comando (sem clique)."""
+    def __init__(self, uid: str):
+        super().__init__(placeholder="Escolha sua posição (voce venceu!)",
             options=[discord.SelectOption(label=c["nome"], value=c["id"], description=c["desc"]) for c in POSICOES],
             min_values=1, max_values=1)
-        self.uid = uid; self.venceu = venceu
+        self.uid = uid; self.venceu = True
     async def callback(self, interaction: discord.Interaction):
         if str(interaction.user.id) != self.uid:
             await interaction.response.send_message("Só o dono escolhe a posição.", ephemeral=True); return
@@ -1971,15 +1957,7 @@ class PosicaoSelect(Select):
         if p is None:
             await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False); return
         pos = next(c for c in POSICOES if c["id"] == self.values[0])
-        if not self.venceu:
-            # perdeu no jokenpo: time define (sorteia se voce insistir em outra)
-            definida = random.choice(POSICOES)
-            p["posicao"] = definida["nome"]
-            p["posicao_definida_em"] = "definida pelo time (perdeu no pedra-papel-tesoura)"
-            _salvar(self.uid, p)
-            await interaction.response.send_message(
-                f"🤷 Você perdeu no jokenpô — o time decidiu: **{definida['nome']}**. ({definida['desc']}) "
-                f"Bônus da posição: {_bonus_texto(definida.get('bonus'))}. Treine com `/treinar` e tente o jokenpô de novo com `/posicao`.", ephemeral=True); return
+        # so chega aqui quem VENCEU e escolheu no menu (perdedor nem ve menu)
         p["posicao"] = pos["nome"]
         p["posicao_definida_em"] = "voce venceu no pedra-papel-tesoura e escolheu"
         _salvar(self.uid, p)
@@ -1988,8 +1966,8 @@ class PosicaoSelect(Select):
             f"({pos['desc']}) Bônus da posição: {_bonus_texto(pos.get('bonus'))}.", ephemeral=True)
 
 class PosicaoView(View):
-    def __init__(self, uid: str, venceu: bool):
-        super().__init__(timeout=120); self.add_item(PosicaoSelect(uid, venceu))
+    def __init__(self, uid: str):
+        super().__init__(timeout=120); self.add_item(PosicaoSelect(uid))
 
 @bot.tree.command(guild=discord.Object(id=1586984786361057343), name="posicao", description="Pedra-papel-tesoura pra escolher sua posição no time (igual ao Time Z)")
 async def posicao(interaction: discord.Interaction, escolha: str = None):
@@ -2013,13 +1991,17 @@ async def posicao(interaction: discord.Interaction, escolha: str = None):
             f"Jogue de novo: `/posicao pedra|papel|tesoura`.", ephemeral=False); return
     if res == 1:
         await interaction.response.send_message(
-            f"🏆 **Você venceu!** Você: {emoji[esc]} **{esc}** × Bot: {emoji[bot_escolha]} **{bot_escolha}**. "
-            f"Igual ao Isagi: agora VOCÊ escolhe a posição:",
-            view=PosicaoView(str(interaction.user.id), True), ephemeral=True); return
+            f"🏆 **Você venceu!** {emoji[esc]} **{esc}** × {emoji[bot_escolha]} **{bot_escolha}**. Agora VOCÊ escolhe:",
+            view=PosicaoView(str(interaction.user.id)), ephemeral=True); return
+    # perdeu: o BOT escolhe na hora — sem menu, sem clique do jogador
+    definida = random.choice(POSICOES)
+    p["posicao"] = definida["nome"]
+    p["posicao_definida_em"] = "definida pelo bot (perdeu no pedra-papel-tesoura)"
+    _salvar(interaction.user.id, p)
     await interaction.response.send_message(
-        f"😅 Você perdeu. Você: {emoji[esc]} **{esc}** × Bot: {emoji[bot_escolha]} **{bot_escolha}**. "
-        f"O time define sua posição — escolha uma mesmo assim e o time sorteia outra:",
-        view=PosicaoView(str(interaction.user.id), False), ephemeral=True)
+        f"😅 Perdeu! {emoji[esc]} **{esc}** × {emoji[bot_escolha]} **{bot_escolha}**. "
+        f"O time definiu: **{definida['nome']}** — {definida['desc']} "
+        f"Bônus: {_bonus_texto(definida.get('bonus'))}. De novo: `/posicao pedra|papel|tesoura`.", ephemeral=True)
 
 
 # ---------------- quimica entre jogadores ----------------
@@ -2060,7 +2042,7 @@ async def ranking(interaction: discord.Interaction):
     for i, p in enumerate(itens[:10], 1):
         medalha = ["🥇", "🥈", "🥉"][i - 1] if i <= 3 else f"{i}º"
         linhas.append(f"{medalha} **{p['nome']}** — nº {_numero_rank(p)}/300, {p['gols']} gol(is), nível {p['nivel']}")
-    e = discord.Embed(title="🏆 Ranking de gols", description="\n".join(linhas), color=discord.Color.gold())
+    e = discord.Embed(title="🏆 Ranking", description="\n".join(linhas), color=discord.Color.gold())
     await interaction.response.send_message(embed=e, ephemeral=False)
 
 
