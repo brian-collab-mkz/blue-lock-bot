@@ -537,7 +537,7 @@ async def perfil(interaction: discord.Interaction):
             "Você ainda não tem jogador. Use `/comecar` primeiro!", ephemeral=False
         )
         return
-    await interaction.response.send_message(embed=player_embed(p), ephemeral=False)
+    await interaction.response.send_message(embed=player_embed(p), ephemeral=True)
 
 
 class TreinoSelect(Select):
@@ -627,7 +627,7 @@ class ArmaSelect(Select):
                 "✍️ Bora criar sua arma! Arma e SO o nome/recebe/bate da narracao — sem % (%% e so do estilo). Usa assim:\n"
                 "`/arma-propria nome:Chute de Voleio recebe:de voleio bate:de primeira`\n"
                 "Seu estilo (% de jogo) continua o mesmo de antes, escolhido em `/arma`.",
-                ephemeral=False,
+                ephemeral=True,
             )
             return
         p["arma_estilo"] = escolha
@@ -638,7 +638,7 @@ class ArmaSelect(Select):
             f"🦵 Estilo escolhido: **{arma['nome']}**! Bonus %: {_bonus_texto(arma.get('bonus'))}. "
             f"Recebe {arma['recebe']}, bate {arma['bate']}. {arma['desc']}",
             embed=player_embed(p),
-            ephemeral=False,
+            ephemeral=True,
         )
 
 
@@ -658,11 +658,11 @@ async def arma(interaction: discord.Interaction, propria: str = None):
     if propria:
         p_patch = _parse_arma_propria(propria, p)
         if p_patch:
-            await interaction.response.send_message(embed=player_embed(p), ephemeral=False)
+            await interaction.response.send_message(embed=player_embed(p), ephemeral=True)
             return
     await interaction.response.send_message(
         "Qual estilo (com %) combina com voce? Sua arma propria (nome/recebe/bate) fica separada em `/arma-propria`.",
-        view=ArmaView(str(interaction.user.id)), ephemeral=False,
+        view=ArmaView(str(interaction.user.id)), ephemeral=True,
     )
 
 
@@ -691,25 +691,46 @@ def _parse_arma_propria(texto: str, p: dict) -> dict | None:
     return arma
 
 
-@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="arma-propria", description="Criar sua arma (so nome/recebe/bate, sem %): nome:X recebe:Y bate:Z")
-async def arma_propria(interaction: discord.Interaction, texto: str):
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="arma-propria", description="Criar sua arma (so nome/recebe/bate, sem %)")
+async def arma_propria(interaction: discord.Interaction, nome: str = None, recebe: str = None, bate: str = None, texto: str = None):
+    """Preenche os campos do formulario do Discord (nome/recebe/bate).
+    Aceita tambem o texto antigo: nome:X recebe:Y bate:Z.
+    Arma e SO narracao — % e so do estilo, que nao muda aqui. Resposta privada."""
     p = _get(interaction.user.id)
     if p is None:
-        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=False)
+        await interaction.response.send_message("Use `/comecar` primeiro!", ephemeral=True)
         return
-    p["_uid"] = str(interaction.user.id)
-    arma = _parse_arma_propria(texto, p)
-    p.pop("_uid", None)
-    if not arma:
+    if nome:
+        arma = {
+            "nome": nome.strip()[:60],
+            "recebe": (recebe or "de qualquer jeito").strip()[:60],
+            "bate": (bate or "do seu jeito").strip()[:60],
+            "desc": "Sua arma propria, criada por voce.",
+        }
+        p["arma_custom"] = arma
+        _salvar(interaction.user.id, p)
+    elif texto:
+        p["_uid"] = str(interaction.user.id)
+        arma = _parse_arma_propria(texto, p)
+        p.pop("_uid", None)
+        if not arma:
+            await interaction.response.send_message(
+                "Formato: `/arma-propria nome:Chute de Voleio recebe:de voleio bate:de primeira` "
+                "ou preenche os campos nome/recebe/bate do formulario (arma nao tem %; % e so do estilo).",
+                ephemeral=True,
+            )
+            return
+        _salvar(interaction.user.id, p)
+    else:
         await interaction.response.send_message(
-            "Formato: `/arma-propria nome:Chute de Voleio recebe:de voleio bate:de primeira` (arma nao tem %; % e so do estilo)",
-            ephemeral=False,
+            "Preenche os campos do formulario: **nome** (ex.: Chute de Voleio), **recebe** (ex.: de voleio) e **bate** (ex.: de primeira). "
+            "Arma nao tem % — % e so do estilo (`/arma`), que continua o mesmo.",
+            ephemeral=True,
         )
         return
-    _salvar(interaction.user.id, p)
     await interaction.response.send_message(
         f"✍️ **Sua arma propria:** {arma['nome']}! Recebe {arma['recebe']}, bate {arma['bate']}. {arma['desc']} (arma sem % — seu estilo continua {ESTILOS.get(p.get('arma_estilo','equilibrada'), ESTILOS['equilibrada'])['nome']} com {_bonus_texto(_bonus_estilo(p))})",
-        embed=player_embed(p), ephemeral=False,
+        embed=player_embed(p), ephemeral=True,
     )
 
 
@@ -1958,13 +1979,13 @@ class PosicaoSelect(Select):
             _salvar(self.uid, p)
             await interaction.response.send_message(
                 f"🤷 Você perdeu no jokenpô — o time decidiu: **{definida['nome']}**. ({definida['desc']}) "
-                f"Bônus da posição: {_bonus_texto(definida.get('bonus'))}. Treine com `/treinar` e tente o jokenpô de novo com `/posicao`.", ephemeral=False); return
+                f"Bônus da posição: {_bonus_texto(definida.get('bonus'))}. Treine com `/treinar` e tente o jokenpô de novo com `/posicao`.", ephemeral=True); return
         p["posicao"] = pos["nome"]
         p["posicao_definida_em"] = "voce venceu no pedra-papel-tesoura e escolheu"
         _salvar(self.uid, p)
         await interaction.response.send_message(
             f"🏆 **Você venceu no pedra-papel-tesoura!** Igual ao Isagi no Time Z: posição escolhida por você — **{pos['nome']}**. "
-            f"({pos['desc']}) Bônus da posição: {_bonus_texto(pos.get('bonus'))}.", ephemeral=False)
+            f"({pos['desc']}) Bônus da posição: {_bonus_texto(pos.get('bonus'))}.", ephemeral=True)
 
 class PosicaoView(View):
     def __init__(self, uid: str, venceu: bool):
@@ -1982,7 +2003,7 @@ async def posicao(interaction: discord.Interaction, escolha: str = None):
             "No mangá, o Time Z jogou jokenpô pra decidir quem escolhia a posição (Isagi venceu e foi de atacante). "
             "Jogue: `/posicao pedra`, `/posicao papel` ou `/posicao tesoura`. "
             "Quem vence escolhe a posição; quem perde, o time define. Você não escolhe o quarto nem o time — isso o Blue Lock sorteia.",
-            ephemeral=False); return
+            ephemeral=True); return
     bot_escolha = random.choice(["pedra", "papel", "tesoura"])
     res = _jokenpo_resultado(esc, bot_escolha)
     emoji = {"pedra": "🪨", "papel": "📄", "tesoura": "✂️"}
@@ -1994,11 +2015,11 @@ async def posicao(interaction: discord.Interaction, escolha: str = None):
         await interaction.response.send_message(
             f"🏆 **Você venceu!** Você: {emoji[esc]} **{esc}** × Bot: {emoji[bot_escolha]} **{bot_escolha}**. "
             f"Igual ao Isagi: agora VOCÊ escolhe a posição:",
-            view=PosicaoView(str(interaction.user.id), True), ephemeral=False); return
+            view=PosicaoView(str(interaction.user.id), True), ephemeral=True); return
     await interaction.response.send_message(
         f"😅 Você perdeu. Você: {emoji[esc]} **{esc}** × Bot: {emoji[bot_escolha]} **{bot_escolha}**. "
         f"O time define sua posição — escolha uma mesmo assim e o time sorteia outra:",
-        view=PosicaoView(str(interaction.user.id), False), ephemeral=False)
+        view=PosicaoView(str(interaction.user.id), False), ephemeral=True)
 
 
 # ---------------- quimica entre jogadores ----------------
@@ -2024,7 +2045,7 @@ async def quimica(interaction: discord.Interaction, jogador: str = None):
         f"⚗️ {p['nome']} + {alvo['nome']} — {_quimica_texto(p, alvo)} "
         f"(mesmo time: {'sim 🤝' if _mesmo_time(p, alvo) else 'não ⚔️'}).\n"
         f"Suba com tabela/assistência em `/jogar` (+5 a +8) — e observar ele antes (`/observar`) aumenta a chance de tabela com ele.",
-        ephemeral=False)
+        ephemeral=True)
 
 
 
