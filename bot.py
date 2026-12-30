@@ -47,7 +47,7 @@ import discord
 from discord.ext import commands
 from discord.ui import Button, Select, View
 
-VERSAO_BOT = "blue-lock-carreira-22+guild"
+VERSAO_BOT = "blue-lock-carreira-22+guild2"
 TOKEN = os.getenv("DISCORD_TOKEN", "")
 BASE = Path(__file__).parent
 
@@ -504,7 +504,7 @@ async def on_ready():
         print(f"AVISO: sync guild falhou: {type(e).__name__}: {e}", flush=True)
 
 
-@bot.tree.command(name="comecar", description="Criar seu jogador de Blue Lock (uma vez só)")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="comecar", description="Criar seu jogador de Blue Lock (uma vez só)")
 async def comecar(interaction: discord.Interaction):
     uid = str(interaction.user.id)
     with _LOCK:
@@ -529,7 +529,7 @@ async def comecar(interaction: discord.Interaction):
     )
 
 
-@bot.tree.command(name="perfil", description="Ver seu jogador, atributos, arma e ego")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="perfil", description="Ver seu jogador, atributos, arma e ego")
 async def perfil(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
@@ -588,7 +588,7 @@ class TreinoView(View):
         self.add_item(TreinoSelect(uid))
 
 
-@bot.tree.command(name="treinar", description="Treinar um atributo pra evoluir")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="treinar", description="Treinar um atributo pra evoluir")
 async def treinar(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
@@ -648,7 +648,7 @@ class ArmaView(View):
         self.add_item(ArmaSelect(uid))
 
 
-@bot.tree.command(name="arma", description="Escolher seu estilo de finalizacao ou criar o seu")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="arma", description="Escolher seu estilo de finalizacao ou criar o seu")
 async def arma(interaction: discord.Interaction, propria: str = None):
     """Escolhe estilo; com texto, ja cria a arma propria (atalho)."""
     p = _get(interaction.user.id)
@@ -691,7 +691,7 @@ def _parse_arma_propria(texto: str, p: dict) -> dict | None:
     return arma
 
 
-@bot.tree.command(name="arma-propria", description="Criar sua arma (so nome/recebe/bate, sem %): nome:X recebe:Y bate:Z")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="arma-propria", description="Criar sua arma (so nome/recebe/bate, sem %): nome:X recebe:Y bate:Z")
 async def arma_propria(interaction: discord.Interaction, texto: str):
     p = _get(interaction.user.id)
     if p is None:
@@ -713,7 +713,7 @@ async def arma_propria(interaction: discord.Interaction, texto: str):
     )
 
 
-@bot.tree.command(name="ego", description="Liberar/usar o modo EGO (nível 6+)")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="ego", description="Liberar/usar o modo EGO (nível 6+)")
 async def ego_cmd(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
@@ -1417,7 +1417,7 @@ class JogarView(View):
         self.add_item(JogarButton(uid))
 
 
-@bot.tree.command(name="jogar", description="Jogar uma partida 11x11 ao vivo (você é o 9)")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="jogar", description="Jogar uma partida 11x11 ao vivo (você é o 9)")
 async def jogar(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
@@ -1445,7 +1445,7 @@ async def jogar(interaction: discord.Interaction):
     )
 
 
-@bot.tree.command(name="observar", description="Olhe quem está em campo e decida: passar, ignorar ou rivalizar")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="observar", description="Olhe quem está em campo e decida: passar, ignorar ou rivalizar")
 async def observar(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
@@ -1467,7 +1467,7 @@ async def observar(interaction: discord.Interaction):
         view=ObservacaoView(str(interaction.user.id), outros[:5]), ephemeral=True)
 
 
-@bot.tree.command(name="tutorial", description="Como jogar o Blue Lock: passo a passo do zero ao nº1")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="tutorial", description="Como jogar o Blue Lock: passo a passo do zero ao nº1")
 async def tutorial(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     e = discord.Embed(
@@ -1541,7 +1541,7 @@ def _progresso_lado(p: dict) -> str:
         return "🐍 **Side-B ABERTO!** Na Copa, o Buratsuta escolhe 2 vagas dos 26 do Japão entre 301 jogadores. Entre com `/sideb`!"
     return f"Lado: {_texto_lado(p)} — o Side-B do Buratsuta só abre na Copa do Mundo (fim da Liga Neo Egoísta)."
 
-@bot.tree.command(name="carreira", description="Ver a fase atual da sua carreira Blue Lock")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="carreira", description="Ver a fase atual da sua carreira Blue Lock")
 async def carreira(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
@@ -1559,7 +1559,7 @@ async def carreira(interaction: discord.Interaction):
     await interaction.response.send_message(embed=e, ephemeral=True)
 
 
-@bot.tree.command(name="piquepega", description="Pique-Pega (Oni Pretend): fuja do pegador com a bola por 136s (velocidade/drible)")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="piquepega", description="Pique-Pega (Oni Pretend): fuja do pegador com a bola por 136s (velocidade/drible)")
 async def piquepega(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
@@ -1603,7 +1603,7 @@ class Time3View(View):
     def __init__(self, uid: str):
         super().__init__(timeout=60); self.add_item(Time3Select(uid))
 
-@bot.tree.command(name="time3", description="Escolher 2 parceiros pro Time de 3 (fase final da carreira)")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="time3", description="Escolher 2 parceiros pro Time de 3 (fase final da carreira)")
 async def time3(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
@@ -1633,7 +1633,7 @@ class ClubeView(View):
     def __init__(self, uid: str):
         super().__init__(timeout=60); self.add_item(ClubeSelect(uid))
 
-@bot.tree.command(name="clube", description="Escolher seu clube europeu na Liga Neo Egoísta (fase 6)")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="clube", description="Escolher seu clube europeu na Liga Neo Egoísta (fase 6)")
 async def clube(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
@@ -1643,7 +1643,7 @@ async def clube(interaction: discord.Interaction):
         view=ClubeView(str(interaction.user.id)), ephemeral=True)
 
 
-@bot.tree.command(name="wildcard", description="Wild Card: segunda chance secreta de quem foi eliminado (só 1 sobrevive)")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="wildcard", description="Wild Card: segunda chance secreta de quem foi eliminado (só 1 sobrevive)")
 async def wildcard(interaction: discord.Interaction):
     p = _get(interaction.user.id)
     if p is None:
@@ -1665,7 +1665,7 @@ async def wildcard(interaction: discord.Interaction):
             ephemeral=True)
 
 
-@bot.tree.command(name="sideb", description="Side-B do Buratsuta (só na Copa U-20): Bird Cage, depois Taboo Game")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="sideb", description="Side-B do Buratsuta (só na Copa U-20): Bird Cage, depois Taboo Game")
 async def sideb(interaction: discord.Interaction):
     """Side-B fiel ao mangá (caps. 311/327): só durante a fase de grupos da Copa do
     Mundo U-20. Buratsuta escolhe 2 dos 26 do Japão (Sae já tem a 3ª vaga). 301
@@ -1736,7 +1736,7 @@ async def sideb(interaction: discord.Interaction):
     await interaction.response.send_message("🐍 Side-B: use `/sideb` pra disputar a seletiva do Buratsuta.", ephemeral=True)
 
 
-@bot.tree.command(name="assistir", description="Assistir partidas REAIS de outros jogadores (ao vivo ou replay da última)")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="assistir", description="Assistir partidas REAIS de outros jogadores (ao vivo ou replay da última)")
 async def assistir(interaction: discord.Interaction):
     """Narração EM TEMPO REAL com NOTAS: placar parcial, nota do jogador assistido
     (6,0-10,0, sobe/desce por lance) e, no apito final, o MELHOR DA PARTIDA
@@ -1907,7 +1907,7 @@ class PosicaoView(View):
     def __init__(self, uid: str, venceu: bool):
         super().__init__(timeout=120); self.add_item(PosicaoSelect(uid, venceu))
 
-@bot.tree.command(name="posicao", description="Pedra-papel-tesoura pra escolher sua posição no time (igual ao Time Z)")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="posicao", description="Pedra-papel-tesoura pra escolher sua posição no time (igual ao Time Z)")
 async def posicao(interaction: discord.Interaction, escolha: str = None):
     p = _get(interaction.user.id)
     if p is None:
@@ -1939,7 +1939,7 @@ async def posicao(interaction: discord.Interaction, escolha: str = None):
 
 
 # ---------------- quimica entre jogadores ----------------
-@bot.tree.command(name="quimica", description="Ver sua química com outro jogador (nome) — sobe com tabela e assistência")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="quimica", description="Ver sua química com outro jogador (nome) — sobe com tabela e assistência")
 async def quimica(interaction: discord.Interaction, jogador: str = None):
     p = _get(interaction.user.id)
     if p is None:
@@ -1965,7 +1965,7 @@ async def quimica(interaction: discord.Interaction, jogador: str = None):
 
 
 
-@bot.tree.command(name="ranking", description="Ranking do Blue Lock pelo número (menor = melhor)")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="ranking", description="Ranking do Blue Lock pelo número (menor = melhor)")
 async def ranking(interaction: discord.Interaction):
     with _LOCK:
         itens = sorted(JOGADORES.values(), key=lambda x: (_numero_rank(x), -x["gols"], x["nome"]))
@@ -1980,7 +1980,7 @@ async def ranking(interaction: discord.Interaction):
     await interaction.response.send_message(embed=e, ephemeral=True)
 
 
-@bot.tree.command(name="reset", description="Apagar seu jogador e recomeçar do zero")
+@bot.tree.command(guild=discord.Object(id=1586984786361057343), name="reset", description="Apagar seu jogador e recomeçar do zero")
 async def reset(interaction: discord.Interaction):
     with _LOCK:
         JOGADORES.pop(str(interaction.user.id), None)
