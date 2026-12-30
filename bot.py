@@ -2103,6 +2103,13 @@ if __name__ == "__main__":
         print("AVISO: DISCORD_TOKEN nao definido; painel no ar, bot nao liga")
         raise SystemExit(0)
     _embrulhar()
+    for _tent in range(1, 31):
+        try:
+            bot.run(TOKEN)
+            break
+        except Exception as exc:
+            print(f"TENT {_tent}: login falhou ({type(exc).__name__}: {exc}); esperando 60s e tentando de novo...", flush=True)
+            time.sleep(60)
     try:
         bot.run(TOKEN)
     except SystemExit:
