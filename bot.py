@@ -47,7 +47,7 @@ import discord
 from discord.ext import commands
 from discord.ui import Button, Select, View
 
-VERSAO_BOT = "blue-lock-carreira-22+debug"
+VERSAO_BOT = "blue-lock-carreira-22+guild"
 TOKEN = os.getenv("DISCORD_TOKEN", "")
 BASE = Path(__file__).parent
 
@@ -492,26 +492,16 @@ for _n in ("discord", "discord.http", "discord.gateway"):
 intents = discord.Intents.default()
 bot = commands.Bot(command_prefix="/", intents=intents)
 
+_GUILD_TESTES = discord.Object(id=1586984786361057343)
+
 @bot.event
 async def on_ready():
     print(f"READY: Online como {bot.user} (id={bot.user.id}) versao {VERSAO_BOT}", flush=True)
     try:
-        synced = await asyncio.wait_for(bot.tree.sync(), timeout=30)
-        print(f"SYNC OK: {len(synced)} comandos registrados: {[c.name for c in synced]}", flush=True)
+        synced = await asyncio.wait_for(bot.tree.sync(guild=_GUILD_TESTES), timeout=30)
+        print(f"SYNC GUILD OK: {len(synced)} comandos no servidor Testes: {[c.name for c in synced]}", flush=True)
     except Exception as e:
-        print(f"AVISO: sync falhou: {type(e).__name__}: {e}", flush=True)
-
-
-@bot.event
-async def on_ready():
-    print(f"READY: conectado como {bot.user} id={getattr(bot.user, 'id', '?')}; latencia={bot.latency}")
-    try:
-        import asyncio
-
-        await asyncio.wait_for(bot.tree.sync(), timeout=20)
-        print(f"Online como {bot.user} (beta); comandos registrados")
-    except Exception as exc:
-        print(f"AVISO: sync de comandos falhou ({type(exc).__name__}: {exc}); bot segue online")
+        print(f"AVISO: sync guild falhou: {type(e).__name__}: {e}", flush=True)
 
 
 @bot.tree.command(name="comecar", description="Criar seu jogador de Blue Lock (uma vez só)")
