@@ -47,7 +47,7 @@ import discord
 from discord.ext import commands
 from discord.ui import Button, Select, View
 
-VERSAO_BOT = "blue-lock-carreira-23"
+VERSAO_BOT = "blue-lock-carreira-24"
 TOKEN = os.getenv("DISCORD_TOKEN", "")
 BASE = Path(__file__).parent
 
@@ -906,8 +906,8 @@ def _quimica_texto(p: dict, outro: dict) -> str:
     if q >= 20: return f"quimica **{q}/100**"
     return f"quimica **{q}/100** (faca tabela/assistencia com ele pra subir)"
 
-ASSISTIR_DELAY = 1.2  # segundos entre lances na narracao AO VIVO do /assistir
-JOGAR_DELAY = 1.1  # segundos entre lances na propria partida (/jogar ao vivo)
+ASSISTIR_DELAY = 2.2  # segundos entre lances na narracao AO VIVO do /assistir
+JOGAR_DELAY = 2.2  # segundos entre lances na propria partida (/jogar ao vivo)
 
 # FEED de partidas REAIS (Blue Lock de verdade: qualquer um pode assistir outro).
 # Quando um jogador clica em Jogar, a simulacao roda SOB esse feed: cada lance
@@ -930,6 +930,23 @@ def _nota_rotulo(nota: float) -> str:
 # nomes pros companheiros/adversarios da partida assistida (partida de outro jogador)
 NOMES_COMPANHEIROS = ["Bachira", "Chigiri", "Kunigami", "Nagi", "Reo", "Gio", "Isagi", "Barou"]
 NOMES_ADVERSARIOS = ["Sae (U-20)", "Loki (PXG)", "Noa (Bastard)", "Lavinho (Barcha)", "Chris Prince (Manshine)", "Barou (Ubers)"]
+
+def _contar_gol_lance(texto: str) -> tuple:
+    """(jogador, time, adversario) a partir do TEXTO do lance narrado.
+    Um criterio so, usado pelo placar parcial do /jogar e do /assistir e
+    conferido contra o placar final da simulacao: nada de gol fantasma."""
+    t = texto.lower()
+    if "goleiro pegou" in t or "goleiro voou" in t or "goleiro leu" in t:
+        return (0, 0, 0)
+    if "gol do advers" in t:
+        return (0, 0, 1)
+    if "guardou" in t or "gol do companheiro" in t:
+        return (0, 1, 0)
+    if "ego" in t and "gol" in t:
+        return (1, 1, 0)
+    if "⚽" in texto:
+        return (1, 1, 0)
+    return (0, 0, 0)
 
 def _classificar_lance(texto: str) -> tuple:
     """(chave, delta) da nota a partir do TEXTO do lance que o /jogar gerou.
@@ -1200,15 +1217,11 @@ def _simular_partida(p: dict):
                     if colega is not None:
                         _subir_quimica(p, colega, 5)
                     eventos.append(f"⚽ {minuto}' E {quem} guardou! Assistencia do {p['nome']}.")
-                else:
-                    gols_time_extra = 0
             elif random.random() < 0.35:
                 arma = _arma_atual(p)
                 eventos.append(f"🎯 {minuto}' A bola chegou no {p['nome']} do jeito que ele gosta ({arma.get('recebe','')}), mas a jogada morreu na linha de fundo.")
-                gols_time_extra = 0
             else:
                 eventos.append(f"🎯 {minuto}' O time criou chance, mas a bola saiu pela linha de fundo.")
-                gols_time_extra = 0
         elif r < 0.74:
             drible_ef = _atributo_efetivo(p, "Drible")
             if rival is not None and random.random() < 0.45:
@@ -1241,13 +1254,27 @@ def _simular_partida(p: dict):
                 p["flow"] = min(100, p.get("flow", 0) + 8)
             else:
                 eventos.append(f"💨 {minuto}' Contra-ataque deles... a defesa segurou.")
-    # placar do time: gols do jogador + gols do resto do time (aleatório)
-    gols_time = gols_jogador + random.randint(0, 2) + gols_time_extra
-    # adversário marca com chance inversamente ligada à média
+    # placar do time: gols do jogador + gols narrados do resto do time.
+    # Cada gol do time/adversario entra como lance no feed (sem gol fantasma).
+    _nomes_time = ["companheiro (Isagi)", "companheiro (Bachira)", "companheiro (Chigiri)", "companheiro (Kunigami)"]
+    gols_time = gols_jogador + gols_time_extra
+    for _i in range(random.randint(0, 2)):
+        _min_gol = random.randint(10, 88)
+        _quem_gol = random.choice(_nomes_time)
+        gols_time += 1
+        eventos.append(f"⚽ {_min_gol}' **Gol do {_quem_gol}!** O time balançou a rede.")
+    eventos.sort(key=lambda _e: int((_e.split("'")[0].split()[-1] if "'" in _e else "90") or "90") if _e.split("'")[0].split() and _e.split("'")[0].split()[-1].isdigit() else 90)
+    # adversario marca com chance inversamente ligada a media; cada gol vira lance narrado
     media = _media(p)
     defesa_pct = _bonus_estilo(p).get("Defesa", 0) + (15 if p.get("arma_estilo") == "defensivo" else 0)
     adv_chance = _copa_adv_chance(p, media, defesa_pct)
-    gols_adv = sum(1 for _ in range(3) if random.random() < adv_chance)
+    gols_adv = 0
+    for _trial in range(4):
+        if random.random() < adv_chance / 2:
+            _min_adv = random.randint(10, 88)
+            gols_adv += 1
+            eventos.append(f"😖 {_min_adv}' **Gol do adversário!** A rede balançou contra a gente.")
+    eventos.sort(key=lambda _e: int((_e.split("'")[0].split()[-1] if "'" in _e else "90") or "90") if _e.split("'")[0].split() and _e.split("'")[0].split()[-1].isdigit() else 90)
     if ego_ativo and gols_jogador == 0 and random.random() < 0.4:
         # EGO salva: gol nos acréscimos
         gols_jogador += 1
@@ -1363,10 +1390,9 @@ class JogarButton(Button):
         # --- NARRACAO AO VIVO do dono: lance a lance, editando a mensagem ---
         _placar = {"gj": 0, "gt": 0, "ga": 0}
         def _contar(_t):
-            _c, _d = _classificar_lance(_t)
-            if _c == "gol":
-                _placar["gj"] += 1; _placar["gt"] += 1
-            return _c
+            _gj2, _gt2, _ga2 = _contar_gol_lance(_t)
+            _placar["gj"] += _gj2; _placar["gt"] += _gt2; _placar["ga"] += _ga2
+            return _contar_gol_lance(_t)
         _msg_vivo = None
         try:
             _e0 = discord.Embed(
@@ -1846,18 +1872,16 @@ async def assistir(interaction: discord.Interaction):
         _colega_melhor_feed = random.choice(NOMES_COMPANHEIROS); _rival_melhor_feed = random.choice(NOMES_ADVERSARIOS)
         _n = {alvo["nome"]: 6.0, _colega_melhor_feed: 6.0, _rival_melhor_feed: 6.0}
         _gj = _gt = _ga = 0
-        def _placar_de(texto):
-            for _i in range(len(texto) // 60 + 1):
-                pass
-            return _gj, _gt, _ga
-        # placar parcial: conta gols a medida que os lances reais aparecem
+        # placar parcial: conta gols a medida que os lances reais aparecem (mesmo criterio do /jogar)
         for _txt in feed["lances"]:
             _chave, _delta = _classificar_lance(_txt)
             _n[alvo["nome"]] = max(6.0, min(10.0, _n[alvo["nome"]] + _delta))
-            if _chave == "gol":
-                _gj += 1; _gt += 1; _n[_colega_melhor_feed] = min(10.0, _n[_colega_melhor_feed] + 0.3)
+            _gj2, _gt2, _ga2 = _contar_gol_lance(_txt)
+            _gj += _gj2; _gt += _gt2; _ga += _ga2
+            if _gt2 and _gj2 == 0:
+                _n[_colega_melhor_feed] = min(10.0, _n[_colega_melhor_feed] + 0.3)
             lances.append(_txt)
-            foto = {"gols_j": _gj, "gols_t": _gt + (0 if _ga else 0), "gols_adv": _ga,
+            foto = {"gols_j": _gj, "gols_t": _gt, "gols_adv": _ga,
                     "nota": _n[alvo["nome"]], "notas": dict(_n), "texto": _txt}
             # placar parcial do time/adversario vem do lance real do dono quando possivel;
             # aqui so acompanhamos os gols DELE (o resto fica no apito final via _ULTIMA_PARTIDA)
