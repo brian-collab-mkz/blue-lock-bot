@@ -469,6 +469,22 @@ def player_embed(p: dict) -> discord.Embed:
     return e
 
 
+
+# LOG do corpo do 429 (discord.py so loga a linha curta)
+_orig_request = None
+try:
+    import discord.http as _dh
+    _orig_request = _dh.HTTPClient.request
+    async def _request_logado(self, route, *a, **k):
+        try:
+            return await _orig_request(self, route, *a, **k)
+        except Exception as e:
+            print(f"HTTP-ERRO {route.method} {route.path}: {type(e).__name__} status={getattr(e,'status',None)} text={getattr(e,'text','')[:400]}", flush=True)
+            raise
+    _dh.HTTPClient.request = _request_logado
+except Exception as e:
+    print(f"AVISO hook http: {e}", flush=True)
+
 # ---------------- comandos ----------------
 import logging
 for _n in ("discord", "discord.http", "discord.gateway"):
