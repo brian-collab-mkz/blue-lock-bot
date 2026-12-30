@@ -47,7 +47,7 @@ import discord
 from discord.ext import commands
 from discord.ui import Button, Select, View
 
-VERSAO_BOT = "blue-lock-carreira-22+guild2"
+VERSAO_BOT = "blue-lock-carreira-23"
 TOKEN = os.getenv("DISCORD_TOKEN", "")
 BASE = Path(__file__).parent
 
@@ -1360,6 +1360,39 @@ class JogarButton(Button):
         _feed = _PARTIDAS_AOVIVO.setdefault(_uid, {"lances": [], "inicio": time.time(), "fim": None, "resultado": None})
         _feed["lances"] = list(eventos)
         _feed["fim"] = time.time()
+        # --- NARRACAO AO VIVO do dono: lance a lance, editando a mensagem ---
+        _placar = {"gj": 0, "gt": 0, "ga": 0}
+        def _contar(_t):
+            _c, _d = _classificar_lance(_t)
+            if _c == "gol":
+                _placar["gj"] += 1; _placar["gt"] += 1
+            return _c
+        _msg_vivo = None
+        try:
+            _e0 = discord.Embed(
+                title=f"🔴 AO VIVO: Partida 11x11 — {p['nome']} (camisa 9)",
+                description=f"Estilo: **{ESTILOS.get(p.get('arma_estilo','equilibrada'), ESTILOS['equilibrada'])['nome']}** ({_bonus_texto(_bonus_estilo(p))}) • Arma: **{_arma_atual(p).get('nome','-')}**\nBola rolando... 🟢",
+                color=discord.Color.blue())
+            _msg_vivo = await interaction.followup.send(embed=_e0, ephemeral=True)
+        except Exception:
+            _msg_vivo = None
+        if _msg_vivo is not None:
+            _vistos = []
+            for _t in eventos:
+                _contar(_t)
+                _vistos.append(_t)
+                _ea = discord.Embed(
+                    title=f"🔴 AO VIVO: Partida 11x11 — {p['nome']} (camisa 9)",
+                    description=(f"Estilo: **{ESTILOS.get(p.get('arma_estilo','equilibrada'), ESTILOS['equilibrada'])['nome']}** ({_bonus_texto(_bonus_estilo(p))}) • Arma: **{_arma_atual(p).get('nome','-')}**\n"
+                                 f"Placar parcial: seu time **{_placar['gt']} × {_placar['ga']}** adversário — você fez **{_placar['gj']} gol(is)**"),
+                    color=discord.Color.blue())
+                _ea.add_field(name="Lances (ao vivo)", value="\n".join(_vistos[-8:]), inline=False)
+                try:
+                    await _msg_vivo.edit(embed=_ea)
+                except Exception:
+                    break
+                await asyncio.sleep(JOGAR_DELAY)
+        _msg_vivo_ref = _msg_vivo
         _salvar(self.uid, p)
         # monta a foto final (placar/notas/resultados) pro /assistir rever depois
         _colega_melhor = random.choice(NOMES_COMPANHEIROS); _rival_melhor = random.choice(NOMES_ADVERSARIOS)
@@ -1408,7 +1441,13 @@ class JogarButton(Button):
             color=discord.Color.green() if venceu else discord.Color.red(),
         )
         e.add_field(name="Lances", value="\n".join(eventos[-8:]) or "Sem lances.", inline=False)
-        await interaction.followup.send(embed=e, ephemeral=True)
+        if _msg_vivo_ref is not None:
+            try:
+                await _msg_vivo_ref.edit(embed=e)
+            except Exception:
+                await interaction.followup.send(embed=e, ephemeral=True)
+        else:
+            await interaction.followup.send(embed=e, ephemeral=True)
 
 
 class JogarView(View):
