@@ -47,7 +47,7 @@ import discord
 from discord.ext import commands
 from discord.ui import Button, Select, View
 
-VERSAO_BOT = "blue-lock-carreira-25"
+VERSAO_BOT = "blue-lock-carreira-26"
 TOKEN = os.getenv("DISCORD_TOKEN", "")
 BASE = Path(__file__).parent
 
