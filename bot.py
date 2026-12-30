@@ -47,7 +47,7 @@ import discord
 from discord.ext import commands
 from discord.ui import Button, Select, View
 
-VERSAO_BOT = "blue-lock-carreira-26"
+VERSAO_BOT = "blue-lock-carreira-27"
 TOKEN = os.getenv("DISCORD_TOKEN", "")
 BASE = Path(__file__).parent
 
@@ -1424,16 +1424,15 @@ class JogarButton(Button):
         except Exception:
             _msg_vivo = None
         if _msg_vivo is not None:
-            _vistos = []
             for _t in eventos:
                 _contar(_t)
-                _vistos.append(_t)
                 _ea = discord.Embed(
                     title=f"🔴 AO VIVO: Partida 11x11 — {p['nome']} (camisa 9)",
                     description=(f"Estilo: **{ESTILOS.get(p.get('arma_estilo','equilibrada'), ESTILOS['equilibrada'])['nome']}** ({_bonus_texto(_bonus_estilo(p))}) • Arma: **{_arma_atual(p).get('nome','-')}**\n"
                                  f"Placar parcial: seu time **{_placar['gt']} × {_placar['ga']}** adversário — você fez **{_placar['gj']} gol(is)**"),
                     color=discord.Color.blue())
-                _ea.add_field(name="Lances (ao vivo)", value="\n".join(_vistos[-8:]), inline=False)
+                # narracao curta: SO o lance atual (a mesma embed e editada, sem acumular texto)
+                _ea.add_field(name="Lance", value=_t, inline=False)
                 try:
                     await _msg_vivo.edit(embed=_ea)
                 except Exception:
@@ -1487,7 +1486,7 @@ class JogarButton(Button):
             ),
             color=discord.Color.green() if venceu else discord.Color.red(),
         )
-        e.add_field(name="Lances", value="\n".join(eventos[-8:]) or "Sem lances.", inline=False)
+        e.add_field(name="Último lance", value=(eventos[-1] if eventos else "Sem lances."), inline=False)
         if _msg_vivo_ref is not None:
             try:
                 await _msg_vivo_ref.edit(embed=e)
@@ -1858,8 +1857,8 @@ async def assistir(interaction: discord.Interaction):
     estilo_nome = ESTILOS.get(alvo.get('arma_estilo','equilibrada'), ESTILOS['equilibrada'])['nome']
     def _embed(foto, fim=False):
         nota = foto["nota"] if "nota" in foto else foto["notas"].get(alvo["nome"], 6.0)
-        linhas_notas = "\n".join(
-            f"⭐ **{n}**: {_nota_formatar(v)}" + (" ← você assistiu" if n == alvo["nome"] else "")
+        linhas_notas = " • ".join(
+            f"{n}: {_nota_formatar(v)}" + (" ← assistido" if n == alvo["nome"] else "")
             for n, v in sorted(foto["notas"].items(), key=lambda kv: -kv[1])
         ) or "Sem notas ainda."
         desc = (f"Estilo de {alvo['nome']}: **{estilo_nome}** ({_bonus_texto(_bonus_estilo(alvo))}) • Arma: **{_arma_atual(alvo).get('nome','-')}**\n"
@@ -1877,12 +1876,13 @@ async def assistir(interaction: discord.Interaction):
             description=desc,
             color=discord.Color.green() if fim else discord.Color.blue(),
         )
-        e.add_field(name="Notas em campo", value=linhas_notas, inline=False)
+        if fim:
+            e.add_field(name="Notas", value=linhas_notas, inline=False)
         return e
     foto0 = {"gols_j": 0, "gols_t": 0, "gols_adv": 0, "nota": 6.0, "melhor": None,
              "notas": {alvo["nome"]: 6.0}}
     e = _embed(foto0)
-    e.add_field(name="Lances dele (ao vivo)", value="Bola rolando... 🟢", inline=False)
+    e.add_field(name="Lance", value="Bola rolando... 🟢", inline=False)
     await interaction.response.defer(ephemeral=False)
     msg = await interaction.followup.send(embed=e, ephemeral=False)
     lances = []
@@ -1908,7 +1908,7 @@ async def assistir(interaction: discord.Interaction):
             # aqui so acompanhamos os gols DELE (o resto fica no apito final via _ULTIMA_PARTIDA)
             foto_final = foto
             e = _embed(foto)
-            e.add_field(name="Lances dele (ao vivo)", value="\n".join(lances[-8:]), inline=False)
+            e.add_field(name="Lance", value=_txt, inline=False)
             try:
                 await msg.edit(embed=e)
             except Exception:
@@ -1923,7 +1923,7 @@ async def assistir(interaction: discord.Interaction):
                     "nota": foto_replay["nota"], "notas": dict(foto_replay["notas"]), "texto": _txt}
             foto_final = foto
             e = _embed(foto)
-            e.add_field(name="Lances dele (ao vivo)", value="\n".join(lances[-8:]), inline=False)
+            e.add_field(name="Lance", value=_txt, inline=False)
             try:
                 await msg.edit(embed=e)
             except Exception:
@@ -1931,7 +1931,7 @@ async def assistir(interaction: discord.Interaction):
             await asyncio.sleep(ASSISTIR_DELAY)
         foto_final = foto_replay
     e = _embed(foto_final, fim=True)
-    e.add_field(name="Lances dele (ao vivo)", value="\n".join(lances[-8:]) or "Sem lances.", inline=False)
+    e.add_field(name="Último lance", value=(lances[-1] if lances else "Sem lances."), inline=False)
     try:
         await msg.edit(embed=e)
     except Exception:
